@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>O‘quvchi Kundaligi</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(120deg,#84fab0,#8fd3f4);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+.box{
+    background:#fff;
+    width:380px;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 15px 30px rgba(0,0,0,.2);
+}
+h2{text-align:center}
+input,button{
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+button{
+    background:#4CAF50;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+button:hover{background:#43a047}
+.hidden{display:none}
+.subject{
+    display:flex;
+    justify-content:space-between;
+    background:#f4f4f4;
+    padding:8px;
+    border-radius:6px;
+    margin-top:5px;
+}
+.del{
+    background:#e53935;
+    padding:4px 8px;
+    font-size:12px;
+}
+.logout{background:#e53935}
+.avg{text-align:center;margin-top:10px;font-weight:bold}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="box" id="loginBox">
+    <h2>🔐 Login</h2>
+    <input id="luser" placeholder="Login">
+    <input id="lpass" type="password" placeholder="Parol">
+    <button onclick="login()">Kirish</button>
+    <button onclick="showRegister()">Register</button>
+</div>
+
+<!-- REGISTER -->
+<div class="box hidden" id="registerBox">
+    <h2>📝 Register</h2>
+    <input id="ruser" placeholder="Login">
+    <input id="rpass" type="password" placeholder="Parol">
+    <button onclick="register()">Saqlash</button>
+    <button onclick="showLogin()">Orqaga</button>
+</div>
+
+<!-- KUNDALIK -->
+<div class="box hidden" id="diaryBox">
+    <h2 id="userTitle"></h2>
+
+    <input id="subject" placeholder="Fan nomi">
+    <input id="grade" type="number" min="1" max="5" placeholder="Baho (1-5)">
+    <button onclick="addGrade()">➕ Qo‘shish</button>
+
+    <div id="list"></div>
+    <div class="avg" id="avg"></div>
+
+    <button class="logout" onclick="logout()">Chiqish</button>
+</div>
+
+<script>
+let users = JSON.parse(localStorage.getItem("users")) || [];
+let grades = JSON.parse(localStorage.getItem("grades")) || {};
+let currentUser = localStorage.getItem("currentUser");
+
+if(currentUser) showDiary();
+
+// REGISTER
+function register(){
+    if(!ruser.value || !rpass.value) return alert("Ma’lumot kiriting!");
+    if(users.find(u=>u.user===ruser.value)) return alert("Login mavjud!");
+    users.push({user:ruser.value,pass:rpass.value});
+    localStorage.setItem("users",JSON.stringify(users));
+    alert("Ro‘yxatdan o‘tildi!");
+    showLogin();
+}
+
+// LOGIN
+function login(){
+    const u = users.find(x=>x.user===luser.value && x.pass===lpass.value);
+    if(!u) return alert("Xato login/parol");
+    localStorage.setItem("currentUser",u.user);
+    currentUser = u.user;
+    showDiary();
+}
+
+// LOGOUT
+function logout(){
+    localStorage.removeItem("currentUser");
+    location.reload();
+}
+
+// UI
+function showRegister(){loginBox.classList.add("hidden");registerBox.classList.remove("hidden")}
+function showLogin(){registerBox.classList.add("hidden");loginBox.classList.remove("hidden")}
+
+function showDiary(){
+    loginBox.classList.add("hidden");
+    registerBox.classList.add("hidden");
+    diaryBox.classList.remove("hidden");
+    userTitle.innerText = "👤 " + currentUser;
+    if(!grades[currentUser]) grades[currentUser]=[];
+    render();
+}
+
+// GRADE
+function addGrade(){
+    if(!subject.value || grade.value<1 || grade.value>5)
+        return alert("To‘g‘ri kiriting!");
+    grades[currentUser].push({
+        subject:subject.value,
+        grade:+grade.value
+    });
+    save();
+    subject.value="";grade.value="";
+    render();
+}
+
+function delGrade(i){
+    grades[currentUser].splice(i,1);
+    save();
+    render();
+}
+
+function save(){
+    localStorage.setItem("grades",JSON.stringify(grades));
+}
+
+function render(){
+    list.innerHTML="";
+    let sum=0;
+    grades[currentUser].forEach((g,i)=>{
+        sum+=g.grade;
+        list.innerHTML+=`
+        <div class="subject">
+            ${g.subject} — <b>${g.grade}</b>
+            <button class="del" onclick="delGrade(${i})">X</button>
+        </div>`;
+    });
+    avg.innerText = "O‘rtacha: " + 
+        (grades[currentUser].length ? (sum/grades[currentUser].length).toFixed(2):0);
+}
+</script>
+
+</body>
+</html>
